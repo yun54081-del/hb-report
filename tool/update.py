@@ -138,6 +138,39 @@ def parse(c, r):
 KEYW = ('親友', '特殊', '關係人', '瑕疵', '債', '急買', '急賣', '員工', '受贈', '共有')
 
 
+POOL = os.path.join(HERE, 'pool.json')
+
+
+def rec2row(x):
+    return [x['ym'], x['typ'], x['addr'], x['total'], x['area'], x['land'], x['floor'], x['rooms'], x['age'], x['car']]
+
+
+def load_pool():
+    return json.load(open(POOL)) if os.path.exists(POOL) else {}
+
+
+def main_collect():
+    """每天收集內政部「本期」資料存進 pool.json（內政部本期只放最近一次公布，月底才產生網頁時要靠這裡補齊）"""
+    allrows, okn, derrs = moi_rows()
+    if okn == 0:
+        print('下載失敗', derrs); sys.exit(1)
+    pool = load_pool()
+    keep = '%d%02d' % ym_add(now.year - 1911, now.month, -14)
+    added = 0
+    for c in cfg['communities']:
+        cur = pool.setdefault(c['key'], [])
+        have = {(r[2], r[0], r[3]) for r in cur}
+        for x in (parse(c, r) for r in allrows):
+            if not x: continue
+            k = (x['addr'], x['ym'], x['total'])
+            if k in have: continue
+            have.add(k); cur.append(rec2row(x)); added += 1
+        pool[c['key']] = [r for r in cur if r[0] >= keep]
+    json.dump(pool, open(POOL, 'w'), ensure_ascii=False, indent=0)
+    print('收集完成，新增', added, '筆')
+
+
+
 def main_build():
     (a6, b6, l6), (a12, b12, l12) = periods()
     allrows, okn, derrs = moi_rows()
@@ -146,6 +179,7 @@ def main_build():
     old = json.load(open(os.path.join(HERE, 'data.json'))) if os.path.exists(os.path.join(HERE, 'data.json')) else {'communities': []}
     oldc = {c['key']: c for c in old['communities']}
     comms, report, problems = [], [], []
+    pool = load_pool()
     for c in cfg['communities']:
         recs = [x for x in (parse(c, r) for r in allrows) if x]
         # 去重：同址同月同價只留一筆；預售版若已有門牌版（同月同價）則略過
@@ -155,7 +189,7 @@ def main_build():
             if k in seen: continue
             seen.add(k); uniq.append(x)
         # 內政部「本期」只含最近一次公布、當季季檔要季末才有：保留上次已收錄的成交（聯集）
-        for r in oldc.get(c['key'], {}).get('rows', []):
+        for r in oldc.get(c['key'], {}).get('rows', []) + pool.get(c['key'], []):
             k = (r[2], r[0], r[3])
             if k in seen: continue
             seen.add(k)
@@ -223,7 +257,9 @@ def main_build():
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'period':
+    if sys.argv[1] == 'collect':
+        main_collect()
+    elif sys.argv[1] == 'period':
         print(periods()[1][0])
     else:
         main_build()

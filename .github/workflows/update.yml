@@ -1,7 +1,7 @@
-name: 每日更新實價登錄
+name: 實價登錄（每天收集、月底更新網頁）
 on:
   schedule:
-    - cron: '7 3 * * *'   # 台北時間 11:07 排程（GitHub 排程常延遲約 1 小時，實際約中午完成）
+    - cron: '7 3 * * *'   # 台北 11:07 啟動（GitHub 常延遲約 1 小時）
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,23 +11,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: 判斷今天是否月底
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Taipei date -d tomorrow +%d)" != "01" ]; then
+            echo "mode=collect" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=build" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 平日：只收集內政部最新公布資料
+        if: steps.gate.outputs.mode == 'collect'
+        run: python3 tool/update.py collect
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.mode == 'build'
+        with:
+          node-version: 20
       - name: 安裝工具與中文字型
+        if: steps.gate.outputs.mode == 'build'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra
           npm install --no-save playwright@1.48
           npx playwright install --with-deps chromium
           pip install pypdf
-      - name: 下載內政部實價登錄並產生報表與網頁
+      - name: 月底：產生報表並更新網頁
+        if: steps.gate.outputs.mode == 'build'
         env:
           NODE_PATH: ${{ github.workspace }}/node_modules
         run: |
+          python3 tool/update.py collect || true
           python3 tool/update.py build
           cat tool/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: 推送
@@ -35,5 +50,5 @@ jobs:
           git config user.name "hb-report-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "實價登錄更新 $(TZ=Asia/Taipei date +%F)"
+          git diff --cached --quiet || git commit -m "實價登錄 ${{ steps.gate.outputs.mode }} $(TZ=Asia/Taipei date +%F)"
           git push

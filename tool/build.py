@@ -92,7 +92,7 @@ for c in data['communities']:
 first = data['communities'][0]['key']
 keys = json.dumps([c['key'] for c in data['communities']])
 site = '''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>住商不動產｜興城團隊｜社區實價登錄月報</title><meta property="og:title" content="住商不動產｜興城團隊｜社區實價登錄月報"><meta property="og:description" content="台南各社區近半年實價登錄，每天中午 12 點更新"><meta name="description" content="台南各社區近半年實價登錄，每天中午 12 點更新"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap"><style>%s
+<title>住商不動產｜興城團隊｜社區實價登錄月報</title><meta property="og:title" content="住商不動產｜興城團隊｜社區實價登錄月報"><meta property="og:description" content="台南各社區近半年實價登錄，每月月底更新"><meta name="description" content="台南各社區近半年實價登錄，每月月底更新"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap"><style>%s
 html{-webkit-text-size-adjust:100%%;text-size-adjust:100%%}html,body{background:#f3f5f2}
 .top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid #5cb531;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .top h1{font-size:18px;margin:0 12px 0 0;color:#2f6b14}.top .upd{font-size:13px;color:#666;margin-left:auto}
@@ -107,7 +107,7 @@ html{-webkit-text-size-adjust:100%%;text-size-adjust:100%%}html,body{background:
 @media (max-width:760px){.top{position:static;padding:8px 10px;gap:6px}.top h1{font-size:15px;width:100%%;margin:0}.tab{font-size:13px;padding:4px 10px}.top .upd{margin-left:0;font-size:12px}.bar2 .nm{font-size:15px}.op{padding:7px 12px;font-size:14px}.sheet{overflow:hidden;padding:0 4px}.sheet .page{margin:0}}
 @media print{.page{transform:none!important}.sheet{height:auto!important}.top,.bar2{display:none}.rep{display:block!important;padding:0;page-break-after:always}html,body{background:#fff}@page{size:A4 portrait;margin:8mm}}
 </style></head><body>
-<div class="top"><h1>住商不動產｜興城團隊｜社區實價登錄月報</h1>%s<span class="upd">最近更新：%s　每天中午 12 點自動更新</span></div>
+<div class="top"><h1>住商不動產｜興城團隊｜社區實價登錄月報</h1>%s<span class="upd">最近更新：%s　每月月底自動更新</span></div>
 %s
 <script>
 var KEYS=%s;
