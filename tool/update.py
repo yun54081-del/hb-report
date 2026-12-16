@@ -76,8 +76,15 @@ def moi_rows():
     rows, ok, errs = {}, 0, []
     for u in urls:
         try:
-            raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=180).read()
-            z = zipfile.ZipFile(io.BytesIO(raw))
+            import hashlib
+            fn = '/tmp/moi_' + hashlib.md5(u.encode()).hexdigest() + '.zip'
+            if not os.path.exists(fn):
+                # 用 curl 限制每個檔最多 4 分鐘，避免內政部網站變慢時整個流程卡住
+                r = subprocess.run(['curl', '-sS', '-L', '-f', '--retry', '2', '-m', '240', '-A', 'Mozilla/5.0', '-o', fn + '.part', u], capture_output=True, text=True)
+                if r.returncode != 0:
+                    raise RuntimeError('curl %d %s' % (r.returncode, r.stderr.strip()[:60]))
+                os.replace(fn + '.part', fn)
+            z = zipfile.ZipFile(fn)
             txt = z.read('d_lvr_land_a.csv').decode('utf-8-sig')
             lines = txt.splitlines()
             rd = csv.DictReader([lines[0]] + lines[2:])
