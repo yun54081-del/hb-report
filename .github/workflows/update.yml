@@ -11,18 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: 判斷今天是否月底
-        id: gate
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Taipei date -d tomorrow +%d)" != "01" ]; then
-            echo "mode=collect" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=build" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 判斷今天要收集還是月底更新
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "mode=build" >> "$GITHUB_OUTPUT";
+          else echo "mode=$(python3 tool/update.py gate)" >> "$GITHUB_OUTPUT"; fi
       - name: 平日：只收集內政部最新公布資料
         if: steps.gate.outputs.mode == 'collect'
         run: python3 tool/update.py collect

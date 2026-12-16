@@ -256,8 +256,27 @@ def main_build():
     print('\n'.join(lines))
 
 
+def main_gate():
+    """GitHub 排程常延遲很久（甚至隔天），所以月底那次若延到下個月 1～5 號才跑，也要補做月底更新"""
+    import calendar
+    last = calendar.monthrange(now.year, now.month)[1]
+    d = json.load(open(os.path.join(HERE, 'data.json'))) if os.path.exists(os.path.join(HERE, 'data.json')) else {}
+    u = d.get('updated', '0/0/0').split('/')
+    lb = (int(u[0]) + 1911, int(u[1]), int(u[2])) if len(u) == 3 else (0, 0, 0)
+    py, pm = ym_add(now.year, now.month, -1)
+    plast = (py, pm, calendar.monthrange(py, pm)[1])
+    if now.day == last and lb < (now.year, now.month, now.day):
+        print('build')
+    elif now.day <= 5 and lb < plast:
+        print('build')
+    else:
+        print('collect')
+
+
 if __name__ == '__main__':
-    if sys.argv[1] == 'collect':
+    if sys.argv[1] == 'gate':
+        main_gate()
+    elif sys.argv[1] == 'collect':
         main_collect()
     elif sys.argv[1] == 'period':
         print(periods()[1][0])
