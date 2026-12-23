@@ -160,7 +160,8 @@ def main_collect():
     """每天收集內政部「本期」資料存進 pool.json（內政部本期只放最近一次公布，月底才產生網頁時要靠這裡補齊）"""
     allrows, okn, derrs = moi_rows()
     if okn == 0:
-        print('下載失敗', derrs); sys.exit(1)
+        # 內政部網站偶爾連不上（常在公布日）；平日收集失敗不必警報，本期資料會保留 10 天，隔天再收即可
+        print('今日內政部網站連不上，明天再收集：', derrs); return
     pool = load_pool()
     keep = '%d%02d' % ym_add(now.year - 1911, now.month, -14)
     added = 0
